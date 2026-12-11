@@ -4,37 +4,35 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"sync/atomic"
+
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-var httpRequestsTotal atomic.Uint64
+// använd helpers istället
+var httpRequestsTotal = prometheus.NewCounter(
+	prometheus.CounterOpts{
+		Name: "http_requests_total",
+		Help: "Total number of HTTP requests.",
+	},
+)
 
 func main() {
 	mux := http.NewServeMux()
-
 	mux.HandleFunc("GET /handlingar", getHandlingar)
-	mux.HandleFunc("GET /metrics", getMetrics)
+
+	// prom thingys
+	prometheus.MustRegister(httpRequestsTotal)
+	mux.Handle("GET /metrics", promhttp.Handler())
 
 	log.Fatal(http.ListenAndServe(":8000", mux))
 }
 
 func getHandlingar(w http.ResponseWriter, r *http.Request) {
 
-	httpRequestsTotal.Add(1)
+	// behöver ändra här
+	httpRequestsTotal.Inc()
 
 	w.Header().Set("Content-Type", "application/json")
 	fmt.Fprintln(w, `[]`)
-}
-
-func getMetrics(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set(
-		"Content-Type",
-		"text/plain; version=0.0.4",
-	)
-
-	fmt.Fprintln(w, "# TYPE http_requests_total counter")
-
-	fmt.Fprintf(w, "http_requests_total %d\n",
-		httpRequestsTotal.Load(),
-	)
 }
