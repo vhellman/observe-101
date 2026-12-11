@@ -27,7 +27,12 @@ func getHandlingar(w http.ResponseWriter, r *http.Request) {
 }
 
 func getMetrics(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/plain")
+	w.Header().Set(
+		"Content-Type",
+		"text/plain; version=0.0.4",
+	)
+
+	fmt.Fprintln(w, "# TYPE http_requests_total counter")
 
 	fmt.Fprintf(w, "http_requests_total %d\n",
 		httpRequestsTotal.Load(),
